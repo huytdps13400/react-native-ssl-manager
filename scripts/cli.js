@@ -111,7 +111,20 @@ async function cmdVerify({ flags }) {
     fail('Config has no sha256Keys entries to verify');
   }
 
-  const { results, exitCode } = await verifyConfig(config);
+  const expiryWarningDays =
+    flags['warn-days'] == null ? 30 : Number(flags['warn-days']);
+  if (
+    flags['warn-days'] === true ||
+    !Number.isInteger(expiryWarningDays) ||
+    expiryWarningDays < 0
+  ) {
+    fail('--warn-days needs a number of days, for example --warn-days 45');
+  }
+
+  const { results, exitCode } = await verifyConfig(config, {
+    expiryWarningDays,
+    failOnExpiring: Boolean(flags['fail-on-expiring']),
+  });
   const icons = {
     OK: '✔',
     MISMATCH: '✖',
@@ -128,6 +141,11 @@ async function cmdVerify({ flags }) {
     if (result.expiresSoon) {
       console.log(
         `  ⚠ pin-set expires on ${result.expirationDate} — rotate pins before that date`
+      );
+    }
+    if (result.certificateExpiresOn) {
+      console.log(
+        `  ⚠ the pinned certificate expires on ${result.certificateExpiresOn} — if the next one has a new key, ship its pin before then`
       );
     }
     if (result.status === 'MISMATCH' || result.status === 'AUDIT_MISMATCH') {
@@ -188,6 +206,8 @@ Commands:
   pins --pem <cert.pem> [--json]      Extract the SPKI pin from a PEM certificate
   verify [--config ssl_config.json]   Check live chains against configured pins
                                       (exit 1 when an enforced domain drifts — CI-friendly)
+         [--warn-days 30]             Warn this many days before pins or certificates expire
+         [--fail-on-expiring]         Also exit 1 when an expirationDate is that close or past
   keygen [--out <dir>] [--force]      Generate an Ed25519 keypair for OTA bundles
   sign --config <path> --key <pem>    Sign the config into an OTA pin bundle
        [--expires-in 30d] [--out bundle.json] [--public-key <b64>]

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `verify` warns when the pinned certificate expires soon. `--warn-days` sets how
+  early, and `--fail-on-expiring` fails CI when a domain's `expirationDate` is that
+  close or has passed.
+- Migration guide from `react-native-ssl-public-key-pinning`.
+
 ## [2.2.1] - 2026-09-22
 
 ### Fixed

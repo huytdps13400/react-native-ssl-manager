@@ -88,11 +88,20 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  *
  * Statuses: OK | MISMATCH | AUDIT_MISMATCH | EXPIRED_SKIPPED | ERROR
  * Each result may carry `expiresSoon: true` when the configured
- * expirationDate is within `expiryWarningDays`.
+ * expirationDate is within `expiryWarningDays`, and `certificateExpiresOn`
+ * when every served certificate that matches a pin expires within them.
+ *
+ * With `failOnExpiring`, an enforced domain whose expirationDate has passed or
+ * is that close fails too: from that date on it is not pinned any more.
  */
 async function verifyConfig(
   config,
-  { connect = getChainPins, now = Date.now(), expiryWarningDays = 30 } = {}
+  {
+    connect = getChainPins,
+    now = Date.now(),
+    expiryWarningDays = 30,
+    failOnExpiring = false,
+  } = {}
 ) {
   const results = [];
   const domains = config.domains || {};
@@ -127,13 +136,22 @@ async function verifyConfig(
     try {
       const chain = await connect(host);
       const servedPins = chain.map((entry) => entry.pin);
-      const matched = servedPins.some((pin) => pins.includes(pin));
+      const matching = chain.filter((entry) => pins.includes(entry.pin));
+      const matched = matching.length > 0;
+      const lastExpiry = Math.max(
+        ...matching.map((entry) => Date.parse(entry.notAfter))
+      );
+      const certificateExpiresOn =
+        matched && lastExpiry - now <= expiryWarningDays * MS_PER_DAY
+          ? new Date(lastExpiry).toISOString().slice(0, 10)
+          : null;
       results.push({
         host,
         status: matched ? 'OK' : enforced ? 'MISMATCH' : 'AUDIT_MISMATCH',
         enforced,
         expirationDate,
         expiresSoon,
+        certificateExpiresOn,
         servedPins,
         configuredPins: pins,
         message: matched
@@ -155,7 +173,10 @@ async function verifyConfig(
   const failing = results.some(
     (result) =>
       result.enforced &&
-      (result.status === 'MISMATCH' || result.status === 'ERROR')
+      (result.status === 'MISMATCH' ||
+        result.status === 'ERROR' ||
+        (failOnExpiring &&
+          (result.status === 'EXPIRED_SKIPPED' || result.expiresSoon)))
   );
   return { results, exitCode: failing ? 1 : 0 };
 }
