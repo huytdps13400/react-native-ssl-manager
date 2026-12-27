@@ -248,7 +248,14 @@ npx react-native-ssl-manager <command>
 | `pins <host>` | Print live SPKI pins + config snippet |
 | `pins --pem cert.pem` | Pin from a local PEM |
 | `verify [--config …]` | Fail CI when live chain matches none of the pins |
+| `verify --warn-days 45` | Warn that many days before pins or the pinned certificate expire (default 30) |
+| `verify --fail-on-expiring` | Also fail CI when an `expirationDate` is that close, or has passed |
 | `keygen` / `sign` | Author signed OTA pin bundles |
+
+After its `expirationDate` a domain is **not pinned any more**, and nothing in the app tells you.
+Run `verify --fail-on-expiring` in CI on a schedule, not only on pushes, so that you hear about it in time.
+
+Coming from `react-native-ssl-public-key-pinning`? See the [migration guide](https://github.com/huytdps13400/react-native-ssl-manager/blob/main/MIGRATION.md#from-react-native-ssl-public-key-pinning).
 
 ---
 

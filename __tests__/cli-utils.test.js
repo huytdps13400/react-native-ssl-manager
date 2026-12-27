@@ -105,6 +105,59 @@ describe('verifyConfig', () => {
     expect(results[0].expiresSoon).toBe(true);
   });
 
+  describe('with failOnExpiring', () => {
+    const verify = (expirationDate, options = {}) =>
+      verifyConfig(
+        {
+          sha256Keys: { 'api.example.com': [PIN_A, PIN_B] },
+          domains: { 'api.example.com': { expirationDate, ...options } },
+        },
+        { connect: connectServing([PIN_A]), now: NOW, failOnExpiring: true }
+      );
+
+    it.each([
+      ['soon', '2026-08-01', 1],
+      ['already', '2026-07-01', 1],
+      ['much later', '2027-07-01', 0],
+    ])('pins that expire %s', async (_, expirationDate, expected) => {
+      expect((await verify(expirationDate)).exitCode).toBe(expected);
+    });
+
+    it('does not fail for an audit-mode domain', async () => {
+      const { exitCode } = await verify('2026-08-01', {
+        enforcePinning: false,
+      });
+      expect(exitCode).toBe(0);
+    });
+  });
+
+  describe('certificate expiry', () => {
+    const verify = async (pins, expiryWarningDays) => {
+      const { results, exitCode } = await verifyConfig(
+        { sha256Keys: { 'api.example.com': pins } },
+        {
+          connect: async () => [
+            { pin: PIN_A, notAfter: 'Aug  1 12:00:00 2026 GMT' },
+            { pin: PIN_B, notAfter: 'Mar 12 12:00:00 2027 GMT' },
+          ],
+          now: NOW,
+          expiryWarningDays,
+        }
+      );
+      expect(exitCode).toBe(0);
+      return results[0].certificateExpiresOn;
+    };
+
+    it('is reported when the only pinned certificate expires soon', async () => {
+      expect(await verify([PIN_A])).toBe('2026-08-01');
+      expect(await verify([PIN_A], 10)).toBeNull();
+    });
+
+    it('is not reported while another pinned certificate stays valid', async () => {
+      expect(await verify([PIN_A, PIN_B])).toBeNull();
+    });
+  });
+
   it('treats connection errors on enforced domains as failures', async () => {
     const { results, exitCode } = await verifyConfig(
       { sha256Keys: { 'api.example.com': [PIN_A] } },

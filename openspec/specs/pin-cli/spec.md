@@ -47,8 +47,21 @@ configured `expirationDate` is within 30 days.
 
 #### Scenario: Expiring pin-set warning
 
-- **WHEN** a domain's `expirationDate` is within 30 days
+- **WHEN** a domain's `expirationDate` is within 30 days, or within the number
+  of days given with `--warn-days`
 - **THEN** `verify` prints an expiration warning for that domain
+
+#### Scenario: Expiring pin-set fails CI on request
+
+- **WHEN** `verify --fail-on-expiring` runs and the `expirationDate` of an
+  enforced domain is within the warning period or has passed
+- **THEN** `verify` exits non-zero
+
+#### Scenario: Pinned certificate about to expire
+
+- **WHEN** every served certificate that matches a configured pin expires within
+  the warning period
+- **THEN** `verify` prints a warning with the date, without changing the exit code
 
 ### Requirement: OTA Bundle Authoring Commands
 
