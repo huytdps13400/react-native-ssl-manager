@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-27
+
 ### Added
 - `verify` warns when the pinned certificate expires soon. `--warn-days` sets how
   early, and `--fail-on-expiring` fails CI when a domain's `expirationDate` is that
