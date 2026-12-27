@@ -8,6 +8,8 @@
 
 Pin your API certificates so the app refuses connections that don’t match — including traffic through Charles, Proxyman, or other MITM proxies.
 
+New to pinning? Read [what it stops, how pins reach the first request, and where the limits are](https://huytran.cv/open-source/react-native-ssl-manager/).
+
 ```ts
 // After install + ssl_config.json + native rebuild:
 // fetch / axios to pinned hosts are protected automatically.
@@ -609,3 +611,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## License
 
 MIT
+
+Made by [Huy Tran](https://huytran.cv), a React Native developer.
